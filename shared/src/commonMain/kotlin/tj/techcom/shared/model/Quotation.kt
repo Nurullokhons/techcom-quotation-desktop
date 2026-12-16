@@ -10,7 +10,7 @@ data class QuotationLine(
     val unit: String = "шт.",
     val description: String = "",
     val imagePath: String? = null,
-    val quantity: Int = 1,
+    val quantity: Double = 1.0,
     val priceUsd: String = ""
 )
 
