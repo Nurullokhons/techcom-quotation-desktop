@@ -28,6 +28,8 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -55,6 +57,12 @@ import java.io.File
 
 private val QuoteRed = Color(0xFFC8102E)
 private val QuoteMuted = Color(0xFF777277)
+
+
+private fun quantityInput(value: Double): String {
+    if (!value.isFinite()) return "0"
+    return java.math.BigDecimal.valueOf(value).stripTrailingZeros().toPlainString()
+}
 
 @Composable
 fun NewQuotationScreen(
@@ -133,7 +141,7 @@ fun NewQuotationScreen(
     fun addProduct(product: CatalogProduct) {
         val index = lines.indexOfFirst { it.id == product.id }
         if (index >= 0) {
-            lines[index] = lines[index].copy(quantity = lines[index].quantity + 1)
+            lines[index] = lines[index].copy(quantity = lines[index].quantity + 1.0)
         } else {
             lines.add(
                 QuotationLine(
@@ -142,7 +150,7 @@ fun NewQuotationScreen(
                     unit = product.unit.ifBlank { "шт." },
                     description = product.description,
                     imagePath = product.imagePath,
-                    quantity = 1,
+                    quantity = 1.0,
                     priceUsd = PricingCalculator.priceFor(product, priceType)
                 )
             )
@@ -352,12 +360,27 @@ fun NewQuotationScreen(
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             TextButton(onClick = {
                                                 val i = lines.indexOfFirst { it.id == line.id }
-                                                if (i >= 0 && lines[i].quantity > 1) lines[i] = lines[i].copy(quantity = lines[i].quantity - 1)
+                                                if (i >= 0 && lines[i].quantity > 1.0) lines[i] = lines[i].copy(quantity = (lines[i].quantity - 1.0).coerceAtLeast(0.0))
                                             }) { Text("−") }
-                                            Text(line.quantity.toString(), fontWeight = FontWeight.SemiBold)
+                                            OutlinedTextField(
+                                                value = quantityInput(line.quantity),
+                                                onValueChange = { value ->
+                                                    if (value.matches(Regex("^\\d{0,9}([.,]\\d{0,3})?$"))) {
+                                                        val i = lines.indexOfFirst { it.id == line.id }
+                                                        val parsed = value.replace(',', '.').toDoubleOrNull()
+                                                        if (i >= 0 && parsed != null) {
+                                                            lines[i] = lines[i].copy(quantity = parsed.coerceAtLeast(0.0))
+                                                        }
+                                                    }
+                                                },
+                                                modifier = Modifier.width(84.dp),
+                                                singleLine = true,
+                                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                                label = { Text("Кол-во") }
+                                            )
                                             TextButton(onClick = {
                                                 val i = lines.indexOfFirst { it.id == line.id }
-                                                if (i >= 0) lines[i] = lines[i].copy(quantity = lines[i].quantity + 1)
+                                                if (i >= 0) lines[i] = lines[i].copy(quantity = lines[i].quantity + 1.0)
                                             }) { Text("+") }
                                         }
                                     }
