@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,6 +29,9 @@ import androidx.compose.ui.unit.dp
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private val HistoryRed = Color(0xFFC8102E)
 private val HistoryMuted = Color(0xFF777277)
@@ -39,6 +43,8 @@ fun QuotationHistoryScreen(
 ) {
     var quotations by remember { mutableStateOf(QuotationStorage.readHistory()) }
     var deleting by remember { mutableStateOf<StoredQuotation?>(null) }
+    var actionMessage by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
 
     Column(
         Modifier.fillMaxSize().padding(28.dp),
@@ -84,6 +90,32 @@ fun QuotationHistoryScreen(
                             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                                 TextButton(onClick = { onOpen(quote.json) }) { Text("Открыть") }
                                 TextButton(onClick = { onOpen(QuotationStorage.duplicateQuotation(quote.json)) }) { Text("Копия") }
+                                TextButton(onClick = {
+                                    scope.launch {
+                                        try {
+                                            val products = withContext(Dispatchers.IO) { CatalogRepository.load().products }
+                                            val draft = QuotationStorage.draftFromJson(quote.json, products)
+                                            val file = withContext(Dispatchers.IO) { QuotationPdf.create(draft, products) }
+                                            QuotationPdf.preview(file)
+                                            actionMessage = "PDF создан: ${file.name}"
+                                        } catch (error: Exception) {
+                                            actionMessage = "Ошибка PDF: ${error.message}"
+                                        }
+                                    }
+                                }) { Text("PDF") }
+                                TextButton(onClick = {
+                                    scope.launch {
+                                        try {
+                                            val products = withContext(Dispatchers.IO) { CatalogRepository.load().products }
+                                            val draft = QuotationStorage.draftFromJson(quote.json, products)
+                                            val file = withContext(Dispatchers.IO) { QuotationPdf.create(draft, products) }
+                                            QuotationPdf.print(file)
+                                            actionMessage = "Документ отправлен на печать."
+                                        } catch (error: Exception) {
+                                            actionMessage = "Ошибка печати: ${error.message}"
+                                        }
+                                    }
+                                }) { Text("Печать") }
                                 TextButton(onClick = { deleting = quote }) { Text("Удалить", color = HistoryRed) }
                             }
                         }
@@ -91,6 +123,15 @@ fun QuotationHistoryScreen(
                 }
             }
         }
+    }
+
+    actionMessage?.let { message ->
+        AlertDialog(
+            onDismissRequest = { actionMessage = null },
+            title = { Text("Коммерческое предложение") },
+            text = { Text(message) },
+            confirmButton = { TextButton(onClick = { actionMessage = null }) { Text("OK") } }
+        )
     }
 
     deleting?.let { quote ->
