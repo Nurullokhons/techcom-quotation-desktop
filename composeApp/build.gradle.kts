@@ -28,7 +28,7 @@ compose.desktop {
             )
             packageName = "KP-Techcom-Desktop"
             packageVersion = "1.0.0"
-            description = "Коммерческие предложения Techcom"
+            description = "Techcom Quotation Desktop"
             vendor = "Techcom"
         }
     }
