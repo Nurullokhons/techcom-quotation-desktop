@@ -72,10 +72,10 @@ fun main() = application {
                 modifier = Modifier.fillMaxSize(),
                 color = PageBackground
             ) {
-                if (page == AppPage.HOME) {
-                    HomeScreen(onNavigate = { page = it })
-                } else {
-                    SectionScreen(page = page, onBack = { page = AppPage.HOME })
+                when (page) {
+                    AppPage.HOME -> HomeScreen(onNavigate = { page = it })
+                    AppPage.CATALOG -> CatalogScreen(onBack = { page = AppPage.HOME })
+                    else -> SectionScreen(page = page, onBack = { page = AppPage.HOME })
                 }
             }
         }
