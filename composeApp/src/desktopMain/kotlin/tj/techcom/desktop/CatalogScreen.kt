@@ -203,8 +203,9 @@ private fun CatalogProductCard(product: CatalogProduct, onClick: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (product.imagePath != null) {
-                CatalogProductImage(product.imagePath, Modifier.size(104.dp))
+            val imagePath = product.imagePath
+            if (imagePath != null) {
+                CatalogProductImage(imagePath, Modifier.size(104.dp))
             } else {
                 Box(
                     Modifier.size(104.dp).background(Color(0xFFF0EDF0), RoundedCornerShape(8.dp)),
