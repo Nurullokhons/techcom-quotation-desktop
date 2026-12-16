@@ -54,6 +54,7 @@ private enum class AppPage(val title: String, val subtitle: String) {
 
 fun main() = application {
     var page by remember { mutableStateOf(AppPage.HOME) }
+    var editingQuotationJson by remember { mutableStateOf<String?>(null) }
 
     Window(
         onCloseRequest = ::exitApplication,
@@ -73,9 +74,23 @@ fun main() = application {
                 color = PageBackground
             ) {
                 when (page) {
-                    AppPage.HOME -> HomeScreen(onNavigate = { page = it })
+                    AppPage.HOME -> HomeScreen(onNavigate = {
+                        if (it == AppPage.NEW_QUOTATION) editingQuotationJson = null
+                        page = it
+                    })
+                    AppPage.NEW_QUOTATION -> NewQuotationScreen(
+                        onBack = { page = AppPage.HOME },
+                        initialQuotationJson = editingQuotationJson
+                    )
+                    AppPage.HISTORY -> QuotationHistoryScreen(
+                        onBack = { page = AppPage.HOME },
+                        onOpen = {
+                            editingQuotationJson = it
+                            page = AppPage.NEW_QUOTATION
+                        }
+                    )
                     AppPage.CATALOG -> CatalogScreen(onBack = { page = AppPage.HOME })
-                    else -> SectionScreen(page = page, onBack = { page = AppPage.HOME })
+                    AppPage.SETTINGS -> SectionScreen(page = page, onBack = { page = AppPage.HOME })
                 }
             }
         }
