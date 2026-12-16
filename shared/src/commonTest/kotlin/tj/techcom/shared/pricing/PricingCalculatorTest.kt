@@ -24,7 +24,7 @@ class PricingCalculatorTest {
 
     @Test
     fun convertsUsdToSomoniAndRoundsHalfUp() {
-        assertEquals("112.50", PricingCalculator.displayPrice("10.25", "TJS", "10.975"))
+        assertEquals("112.49", PricingCalculator.displayPrice("10.25", "TJS", "10.975"))
         assertEquals("10.25", PricingCalculator.displayPrice("10.25", "USD", "10.975"))
     }
 
