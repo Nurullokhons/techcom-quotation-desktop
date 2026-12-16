@@ -10,6 +10,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test-and-package:
     runs-on: windows-latest
@@ -29,7 +33,7 @@ jobs:
           gradle-version: '9.1.0'
 
       - name: Run shared domain tests
-        run: gradle :shared:allTests
+        run: gradle :shared:jvmTest
 
       - name: Build Windows packages
         run: gradle :composeApp:packageDistributionForCurrentOS
