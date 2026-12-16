@@ -15,4 +15,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "TechcomQuotationDesktop"
-include(":composeApp")
+include(":composeApp", ":shared")
