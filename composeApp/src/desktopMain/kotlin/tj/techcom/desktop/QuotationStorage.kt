@@ -97,7 +97,7 @@ object QuotationStorage {
                         model = item.optString("model"),
                         unit = item.optString("unit", "шт."),
                         description = item.optString("description"),
-                        imagePath = product?.imagePath,
+                        imagePath = product?.imagePath ?: item.optString("imagePath").takeIf { it.isNotBlank() },
                         quantity = item.optDouble("quantity", 1.0).coerceAtLeast(0.0),
                         priceUsd = item.optString("price", item.optString("priceUsd"))
                     )
@@ -137,6 +137,7 @@ object QuotationStorage {
                     put("model", line.model)
                     put("unit", line.unit)
                     put("description", line.description)
+                    line.imagePath?.let { put("imagePath", it) }
                     put("quantity", line.quantity)
                     put("price", line.priceUsd)
                 })
