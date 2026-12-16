@@ -45,12 +45,21 @@ object QuotationPdf {
             val bold = loadFont(document, true)
             val headerImage = QuotationPdf::class.java.getResourceAsStream("/catalog/quotation_header.png")
                 ?.use { input -> runCatching { LosslessFactory.createFromImage(document, ImageIO.read(input)) }.getOrNull() }
-            val images = products.associate { it.id to it.imagePath?.let(::readImage) }
+            // Resolve images from the current catalog first, then fall back to the
+            // imagePath persisted in the quotation line. This also covers custom
+            // lines restored from older drafts.
+            val productById = products.associateBy { it.id }
+            val imageCache = mutableMapOf<String, BufferedImage?>()
 
             val renderer = Renderer(document, regular, bold, headerImage, draft)
             renderer.startPage(first = true)
             draft.lines.forEachIndexed { index, line ->
-                val productImage = products.firstOrNull { it.id == line.id }?.let { images[it.id] }
+                val product = productById[line.id]
+                val imagePath = product?.imagePath ?: line.imagePath
+                val productImage = imagePath?.let { path ->
+                    if (!imageCache.containsKey(path)) imageCache[path] = readImage(path)
+                    imageCache[path]
+                }
                 renderer.drawLine(index + 1, line, productImage)
             }
             renderer.drawFooter()
@@ -184,11 +193,11 @@ object QuotationPdf {
             modelLines.forEachIndexed { i, text -> drawText(text, MARGIN + columns[2] + 4f, top - 13f - i * 9f, bold, 8f) }
             descriptionLines.forEachIndexed { i, text -> drawText(text, MARGIN + columns[3] + 4f, top - 13f - i * 9f, regular, 7f) }
             drawCentered(line.unit.take(9), MARGIN + columns[4], MARGIN + columns[5], bottom + rowHeight / 2f, regular, 7f)
-            drawCentered(line.quantity.toString(), MARGIN + columns[5], MARGIN + columns[6], bottom + rowHeight / 2f, regular, 8f)
+            drawCentered(formatQuantity(line.quantity), MARGIN + columns[5], MARGIN + columns[6], bottom + rowHeight / 2f, regular, 8f)
 
             val unitPrice = amount(line.priceUsd)
             val lineTotal = (line.priceUsd.toBigDecimalOrNull() ?: BigDecimal.ZERO)
-                .multiply(BigDecimal(line.quantity.coerceAtLeast(0)))
+                .multiply(BigDecimal.valueOf(line.quantity.coerceAtLeast(0.0)))
             totalUsd = totalUsd.add(lineTotal)
             drawCentered("$unitPrice ${currencyShort()}", MARGIN + columns[6], MARGIN + columns[7], bottom + rowHeight / 2f, regular, 7f)
             drawCentered(amount(lineTotal.toPlainString()) + " " + currencyShort(),
@@ -293,6 +302,9 @@ object QuotationPdf {
             tj.techcom.shared.pricing.PricingCalculator.displayPrice(value, draft.currency, draft.exchangeRate)
 
         private fun currencyShort(): String = if (draft.currency == "TJS") "смн" else "USD"
+
+        private fun formatQuantity(value: Double): String =
+            BigDecimal.valueOf(value).stripTrailingZeros().toPlainString()
 
         private fun safeText(value: String): String =
             value.replace("\\u0000", "").replace("\\r", " ").replace("\\n", " ")
