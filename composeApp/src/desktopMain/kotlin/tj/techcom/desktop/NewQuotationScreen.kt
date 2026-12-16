@@ -528,7 +528,7 @@ fun NewQuotationScreen(
                                 id = "manual-${UUID.randomUUID()}",
                                 model = manualModel.trim(),
                                 unit = manualUnit.trim().ifBlank { "шт." },
-                                quantity = 1,
+                                quantity = 1.0,
                                 priceUsd = if (manualPrice.isBlank()) "" else PricingCalculator.enteredPriceToUsd(manualPrice, currency, exchangeRate)
                             )
                         )
