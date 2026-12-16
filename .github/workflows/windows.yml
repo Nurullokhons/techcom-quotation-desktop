@@ -38,6 +38,20 @@ jobs:
       - name: Build Windows packages
         run: gradle :composeApp:packageDistributionForCurrentOS
 
+      - name: Print jpackage diagnostics
+        if: failure()
+        shell: pwsh
+        run: |
+          $logDir = "composeApp/build/compose/logs/createDistributableImpl"
+          if (Test-Path $logDir) {
+            Get-ChildItem $logDir -File | ForEach-Object {
+              Write-Host "===== $($_.Name) ====="
+              Get-Content $_.FullName
+            }
+          } else {
+            Write-Host "jpackage log directory not found: $logDir"
+          }
+
       - name: Upload Windows installer
         uses: actions/upload-artifact@v4
         with:
