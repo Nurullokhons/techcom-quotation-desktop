@@ -72,7 +72,7 @@ fun NewQuotationScreen(
     var taxIncluded by remember { mutableStateOf(false) }
     var showHeader by remember { mutableStateOf(true) }
     var quoteId by remember { mutableStateOf("") }
-    var showClientDetails by remember { mutableStateOf(true) }
+    var showSettingsDialog by remember { mutableStateOf(false) }
     var showManualDialog by remember { mutableStateOf(false) }
     var manualModel by remember { mutableStateOf("") }
     var manualUnit by remember { mutableStateOf("шт.") }
@@ -196,21 +196,37 @@ fun NewQuotationScreen(
         modifier = Modifier.fillMaxSize().padding(horizontal = 26.dp, vertical = 20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            TextButton(onClick = onBack) { Text("← На главную", color = QuoteRed) }
-            Column {
-                Text("Новое коммерческое предложение", style = MaterialTheme.typography.headlineSmall)
-                Text("Подбор оборудования, цены и итоговая сумма", color = QuoteMuted, style = MaterialTheme.typography.bodySmall)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                TextButton(onClick = onBack) { Text("← На главную", color = QuoteRed) }
+                Column {
+                    Text("Новое коммерческое предложение", style = MaterialTheme.typography.headlineSmall)
+                    Text("Подбор оборудования, цены и итоговая сумма", color = QuoteMuted, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            TextButton(onClick = { showSettingsDialog = true }) {
+                Text("Данные клиента и параметры КП", color = QuoteRed)
             }
         }
 
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.Top) {
+        Row(
+            modifier = Modifier.fillMaxSize(),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalAlignment = Alignment.Top
+        ) {
             Card(
-                modifier = Modifier.weight(1.25f),
+                modifier = Modifier.weight(0.9f).fillMaxSize(),
                 colors = CardDefaults.cardColors(containerColor = Color.White),
                 elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
             ) {
-                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(
+                    Modifier.fillMaxSize().padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
                     Text("Добавить оборудование", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     OutlinedTextField(
                         value = search,
@@ -219,47 +235,6 @@ fun NewQuotationScreen(
                         singleLine = true,
                         label = { Text("Поиск по модели или searchName") }
                     )
-                    if (search.isNotBlank()) {
-                        if (matches.isEmpty()) {
-                            Text("Совпадений не найдено", color = QuoteMuted)
-                        } else {
-                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                matches.forEach { product ->
-                                    Card(
-                                        onClick = { addProduct(product) },
-                                        modifier = Modifier.fillMaxWidth(),
-                                        colors = CardDefaults.cardColors(containerColor = Color(0xFFFAF8FA))
-                                    ) {
-                                        Row(
-                                            Modifier.fillMaxWidth().padding(10.dp),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            Column(Modifier.weight(1f)) {
-                                                Text(product.model, fontWeight = FontWeight.SemiBold)
-                                                Text(
-                                                    listOf(product.category, product.subcategory).filter { it.isNotBlank() }.joinToString(" • "),
-                                                    color = QuoteMuted,
-                                                    style = MaterialTheme.typography.bodySmall
-                                                )
-                                            }
-                                            Text(
-                                                PricingCalculator.displayPrice(
-                                                    PricingCalculator.priceFor(product, priceType), currency, exchangeRate
-                                                ) + " " + currencyLabel,
-                                                color = QuoteRed,
-                                                fontWeight = FontWeight.SemiBold
-                                            )
-                                            Spacer(Modifier.width(8.dp))
-                                            Text("+", color = QuoteRed, fontWeight = FontWeight.Bold)
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    } else {
-                        Text("Начните вводить модель. Подсказки появятся здесь.", color = QuoteMuted)
-                    }
                     if (loading) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             CircularProgressIndicator(Modifier.size(18.dp), color = QuoteRed, strokeWidth = 2.dp)
@@ -270,28 +245,202 @@ fun NewQuotationScreen(
                     } else {
                         Text("В каталоге: ${products.size} товаров", color = QuoteMuted, style = MaterialTheme.typography.labelSmall)
                     }
-                    TextButton(onClick = { showManualDialog = true }) { Text("+ Добавить произвольную позицию") }
+
+                    if (search.isBlank()) {
+                        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            Text("Начните вводить модель. Найденное оборудование появится здесь.", color = QuoteMuted)
+                        }
+                    } else if (matches.isEmpty()) {
+                        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            Text("Совпадений не найдено", color = QuoteMuted)
+                        }
+                    } else {
+                        LazyColumn(
+                            modifier = Modifier.weight(1f).fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            items(matches, key = { it.id }) { product ->
+                                Card(
+                                    onClick = { addProduct(product) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    colors = CardDefaults.cardColors(containerColor = Color(0xFFFAF8FA))
+                                ) {
+                                    Row(
+                                        Modifier.fillMaxWidth().padding(10.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                            Text(product.model, fontWeight = FontWeight.SemiBold)
+                                            Text(
+                                                listOf(product.category, product.subcategory).filter { it.isNotBlank() }.joinToString(" • "),
+                                                color = QuoteMuted,
+                                                style = MaterialTheme.typography.bodySmall
+                                            )
+                                            Text(
+                                                PricingCalculator.displayPrice(
+                                                    PricingCalculator.priceFor(product, priceType), currency, exchangeRate
+                                                ) + " " + currencyLabel,
+                                                color = QuoteRed,
+                                                fontWeight = FontWeight.SemiBold
+                                            )
+                                        }
+                                        Text("+", color = QuoteRed, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    TextButton(onClick = { showManualDialog = true }) {
+                        Text("+ Добавить произвольную позицию")
+                    }
                 }
             }
 
             Card(
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1.45f).fillMaxSize(),
                 colors = CardDefaults.cardColors(containerColor = Color.White),
                 elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
             ) {
-                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Данные клиента", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                        TextButton(onClick = { showClientDetails = !showClientDetails }) {
-                            Text(if (showClientDetails) "Свернуть" else "Развернуть")
+                Column(
+                    Modifier.fillMaxSize().padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text("Позиции в КП (${lines.size})", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                listOf(clientOrganization, clientContact).filter { it.isNotBlank() }.joinToString(" • ")
+                                    .ifBlank { "Клиент не указан" },
+                                color = QuoteMuted,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                        Text("Итого: $total $currencyLabel", style = MaterialTheme.typography.titleLarge, color = QuoteRed, fontWeight = FontWeight.Bold)
+                    }
+                    if (lines.isEmpty()) {
+                        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            Text("Добавьте оборудование из каталога слева.", color = QuoteMuted)
+                        }
+                    } else {
+                        LazyColumn(
+                            modifier = Modifier.weight(1f).fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(7.dp)
+                        ) {
+                            items(lines.toList(), key = { it.id }) { line ->
+                                Row(
+                                    Modifier.fillMaxWidth().background(Color(0xFFFAF8FA), RoundedCornerShape(10.dp)).padding(9.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                        Text(line.model, fontWeight = FontWeight.SemiBold)
+                                        if (line.description.isNotBlank()) {
+                                            Text(line.description, color = QuoteMuted, style = MaterialTheme.typography.bodySmall, maxLines = 2)
+                                        }
+                                        Text("Ед.: ${line.unit}", color = QuoteMuted, style = MaterialTheme.typography.labelSmall)
+                                    }
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Text("Кол-во", color = QuoteMuted, style = MaterialTheme.typography.labelSmall)
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            TextButton(onClick = {
+                                                val i = lines.indexOfFirst { it.id == line.id }
+                                                if (i >= 0 && lines[i].quantity > 1) lines[i] = lines[i].copy(quantity = lines[i].quantity - 1)
+                                            }) { Text("−") }
+                                            Text(line.quantity.toString(), fontWeight = FontWeight.SemiBold)
+                                            TextButton(onClick = {
+                                                val i = lines.indexOfFirst { it.id == line.id }
+                                                if (i >= 0) lines[i] = lines[i].copy(quantity = lines[i].quantity + 1)
+                                            }) { Text("+") }
+                                        }
+                                    }
+                                    Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                        Text("Цена за ед.", color = QuoteMuted, style = MaterialTheme.typography.labelSmall)
+                                        OutlinedTextField(
+                                            value = if (line.priceUsd.isBlank()) "" else PricingCalculator.displayPrice(line.priceUsd, currency, exchangeRate),
+                                            onValueChange = { value ->
+                                                if (value.matches(Regex("^\\d{0,12}([.,]\\d{0,4})?$"))) {
+                                                    val i = lines.indexOfFirst { it.id == line.id }
+                                                    if (i >= 0) lines[i] = lines[i].copy(
+                                                        priceUsd = if (value.isBlank()) "" else PricingCalculator.enteredPriceToUsd(value, currency, exchangeRate)
+                                                    )
+                                                }
+                                            },
+                                            modifier = Modifier.width(130.dp),
+                                            singleLine = true,
+                                            label = { Text(currencyLabel) }
+                                        )
+                                        val lineTotal = PricingCalculator.quotationTotalDisplay(listOf(line), currency, exchangeRate)
+                                        Text("Сумма: $lineTotal $currencyLabel", color = QuoteRed, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodySmall)
+                                        TextButton(onClick = { lines.removeAll { it.id == line.id } }) {
+                                            Text("Удалить", color = QuoteRed)
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
-                    if (showClientDetails) {
-                        OutlinedTextField(clientOrganization, { clientOrganization = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Организация") }, singleLine = true)
-                        OutlinedTextField(clientContact, { clientContact = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Контактное лицо") }, singleLine = true)
-                        OutlinedTextField(clientPhone, { clientPhone = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Телефон") }, singleLine = true)
-                        OutlinedTextField(clientAddress, { clientAddress = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Адрес") }, singleLine = true)
+
+                    statusMessage?.let {
+                        Text(it, color = QuoteMuted, style = MaterialTheme.typography.bodySmall)
                     }
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (pdfBusy) {
+                            CircularProgressIndicator(Modifier.size(20.dp), color = QuoteRed, strokeWidth = 2.dp)
+                        }
+                        Spacer(Modifier.weight(1f))
+                        TextButton(
+                            onClick = {
+                                if (lines.isEmpty()) statusMessage = "Добавьте хотя бы одну позицию."
+                                else if (!rateValid) statusMessage = "Укажите корректный курс валюты."
+                                else scope.launch {
+                                    try {
+                                        val saved = withContext(Dispatchers.IO) { QuotationStorage.saveQuotation(currentDraft) }
+                                        quoteId = QuotationStorage.draftFromJson(saved, products).quoteId
+                                        statusMessage = "КП сохранено в истории."
+                                    } catch (error: Exception) {
+                                        statusMessage = "Не удалось сохранить КП: ${error.message}"
+                                    }
+                                }
+                            },
+                            enabled = !loading && !pdfBusy
+                        ) { Text("Сохранить") }
+                        Button(
+                            onClick = { performPdfAction(QuotationPdf::preview, "PDF создан:") },
+                            enabled = !loading && !pdfBusy
+                        ) { Text("PDF") }
+                        Button(
+                            onClick = { performPdfAction(QuotationPdf::print, "Отправлено на печать:") },
+                            enabled = !loading && !pdfBusy
+                        ) { Text("Печать") }
+                        TextButton(
+                            onClick = { performPdfAction(QuotationPdf::reveal, "Папка открыта:") },
+                            enabled = !loading && !pdfBusy
+                        ) { Text("Папка PDF") }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showSettingsDialog) {
+        AlertDialog(
+            onDismissRequest = { showSettingsDialog = false },
+            title = { Text("Данные клиента и параметры КП") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    OutlinedTextField(clientOrganization, { clientOrganization = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Организация") }, singleLine = true)
+                    OutlinedTextField(clientContact, { clientContact = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Контактное лицо") }, singleLine = true)
+                    OutlinedTextField(clientPhone, { clientPhone = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Телефон") }, singleLine = true)
+                    OutlinedTextField(clientAddress, { clientAddress = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Адрес") }, singleLine = true)
                     Text("Тип цены", fontWeight = FontWeight.Medium)
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf("Дилер", "Монтажник", "Розничный").forEach { type ->
@@ -321,101 +470,11 @@ fun NewQuotationScreen(
                         Text("Цены с учётом налогов", style = MaterialTheme.typography.bodySmall)
                     }
                 }
+            },
+            confirmButton = {
+                TextButton(onClick = { showSettingsDialog = false }) { Text("Готово") }
             }
-        }
-
-        Card(
-            modifier = Modifier.weight(1f).fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = Color.White),
-            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-        ) {
-            Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("Позиции в КП (${lines.size})", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    Text("Итого: $total $currencyLabel", style = MaterialTheme.typography.titleLarge, color = QuoteRed, fontWeight = FontWeight.Bold)
-                }
-                if (lines.isEmpty()) {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text("Добавьте оборудование из каталога, чтобы начать составление КП.", color = QuoteMuted)
-                    }
-                } else {
-                    LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.weight(1f)) {
-                        items(lines.toList(), key = { it.id }) { line ->
-                            Row(
-                                Modifier.fillMaxWidth().background(Color(0xFFFAF8FA), RoundedCornerShape(10.dp)).padding(9.dp),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(Modifier.weight(1.5f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text(line.model, fontWeight = FontWeight.SemiBold)
-                                    Text(line.unit, color = QuoteMuted, style = MaterialTheme.typography.bodySmall)
-                                }
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                                    TextButton(onClick = {
-                                        val i = lines.indexOfFirst { it.id == line.id }
-                                        if (i >= 0 && lines[i].quantity > 1) lines[i] = lines[i].copy(quantity = lines[i].quantity - 1)
-                                    }) { Text("−") }
-                                    Text(line.quantity.toString(), fontWeight = FontWeight.SemiBold)
-                                    TextButton(onClick = {
-                                        val i = lines.indexOfFirst { it.id == line.id }
-                                        if (i >= 0) lines[i] = lines[i].copy(quantity = lines[i].quantity + 1)
-                                    }) { Text("+") }
-                                }
-                                OutlinedTextField(
-                                    value = if (line.priceUsd.isBlank()) "" else PricingCalculator.displayPrice(line.priceUsd, currency, exchangeRate),
-                                    onValueChange = { value ->
-                                        if (value.matches(Regex("^\\d{0,12}([.,]\\d{0,4})?$"))) {
-                                            val i = lines.indexOfFirst { it.id == line.id }
-                                            if (i >= 0) lines[i] = lines[i].copy(
-                                                priceUsd = if (value.isBlank()) "" else PricingCalculator.enteredPriceToUsd(value, currency, exchangeRate)
-                                            )
-                                        }
-                                    },
-                                    modifier = Modifier.width(150.dp),
-                                    singleLine = true,
-                                    label = { Text("Цена $currencyLabel") }
-                                )
-                                TextButton(onClick = { lines.removeAll { it.id == line.id } }) { Text("Удалить", color = QuoteRed) }
-                            }
-                        }
-                    }
-                }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    statusMessage?.let { Text(it, color = QuoteMuted, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall) }
-                    if (pdfBusy) {
-                        CircularProgressIndicator(Modifier.size(20.dp), color = QuoteRed, strokeWidth = 2.dp)
-                    }
-                    TextButton(
-                        onClick = {
-                            if (lines.isEmpty()) statusMessage = "Добавьте хотя бы одну позицию."
-                            else if (!rateValid) statusMessage = "Укажите корректный курс валюты."
-                            else scope.launch {
-                                try {
-                                    val saved = withContext(Dispatchers.IO) { QuotationStorage.saveQuotation(currentDraft) }
-                                    quoteId = QuotationStorage.draftFromJson(saved, products).quoteId
-                                    statusMessage = "КП сохранено в истории."
-                                } catch (error: Exception) {
-                                    statusMessage = "Не удалось сохранить КП: ${error.message}"
-                                }
-                            }
-                        },
-                        enabled = !loading && !pdfBusy
-                    ) { Text("Сохранить") }
-                    Button(
-                        onClick = { performPdfAction(QuotationPdf::preview, "PDF создан:") },
-                        enabled = !loading && !pdfBusy
-                    ) { Text("PDF") }
-                    Button(
-                        onClick = { performPdfAction(QuotationPdf::print, "Отправлено на печать:") },
-                        enabled = !loading && !pdfBusy
-                    ) { Text("Печать") }
-                    TextButton(
-                        onClick = { performPdfAction(QuotationPdf::reveal, "Папка открыта:") },
-                        enabled = !loading && !pdfBusy
-                    ) { Text("Папка PDF") }
-                }
-            }
-        }
+        )
     }
 
     if (showManualDialog) {
