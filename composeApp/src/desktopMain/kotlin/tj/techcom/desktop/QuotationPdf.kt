@@ -45,6 +45,8 @@ object QuotationPdf {
             val bold = loadFont(document, true)
             val headerImage = QuotationPdf::class.java.getResourceAsStream("/catalog/quotation_header.png")
                 ?.use { input -> runCatching { LosslessFactory.createFromImage(document, ImageIO.read(input)) }.getOrNull() }
+            // Catalog images take priority; saved line paths keep historical/custom
+            // quotation rows printable even when their catalog entry is unavailable.
             // Resolve images from the current catalog first, then fall back to the
             // imagePath persisted in the quotation line. This also covers custom
             // lines restored from older drafts.
