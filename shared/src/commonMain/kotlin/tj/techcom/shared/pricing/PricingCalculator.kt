@@ -19,8 +19,19 @@ object PricingCalculator {
             runCatching { BigDecimal.parseString(it) }.getOrNull()
         }
 
-    private fun rounded(value: BigDecimal, scale: Long): String =
-        value.roundToDigitPositionAfterDecimalPoint(scale, halfUp).toStringExpanded()
+    /**
+     * Android displays monetary values with exactly two fractional digits.
+     * BigNum may normalize trailing zeroes, so restore the requested scale
+     * explicitly after rounding.
+     */
+    private fun rounded(value: BigDecimal, scale: Long): String {
+        val roundedValue = value.roundToDigitPositionAfterDecimalPoint(scale, halfUp).toStringExpanded()
+        if (scale <= 0L) return roundedValue.substringBefore('.')
+
+        val parts = roundedValue.split('.', limit = 2)
+        val fraction = (parts.getOrElse(1) { "" } + "0".repeat(scale.toInt())).take(scale.toInt())
+        return "${parts[0]}.$fraction"
+    }
 
     private fun withoutTrailingFractionZeroes(value: String): String =
         if (value.contains('.')) value.trimEnd('0').trimEnd('.') else value
