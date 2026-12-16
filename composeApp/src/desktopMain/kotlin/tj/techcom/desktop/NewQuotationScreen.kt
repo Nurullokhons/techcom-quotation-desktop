@@ -59,10 +59,7 @@ private val QuoteRed = Color(0xFFC8102E)
 private val QuoteMuted = Color(0xFF777277)
 
 
-private fun quantityInput(value: Double): String {
-    if (!value.isFinite()) return "0"
-    return java.math.BigDecimal.valueOf(value).stripTrailingZeros().toPlainString()
-}
+private fun quantityInput(value: Int): String = value.toString()
 
 @Composable
 fun NewQuotationScreen(
@@ -141,7 +138,7 @@ fun NewQuotationScreen(
     fun addProduct(product: CatalogProduct) {
         val index = lines.indexOfFirst { it.id == product.id }
         if (index >= 0) {
-            lines[index] = lines[index].copy(quantity = lines[index].quantity + 1.0)
+            lines[index] = lines[index].copy(quantity = lines[index].quantity + 1)
         } else {
             lines.add(
                 QuotationLine(
@@ -150,7 +147,7 @@ fun NewQuotationScreen(
                     unit = product.unit.ifBlank { "шт." },
                     description = product.description,
                     imagePath = product.imagePath,
-                    quantity = 1.0,
+                    quantity = 1,
                     priceUsd = PricingCalculator.priceFor(product, priceType)
                 )
             )
@@ -360,16 +357,16 @@ fun NewQuotationScreen(
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             TextButton(onClick = {
                                                 val i = lines.indexOfFirst { it.id == line.id }
-                                                if (i >= 0 && lines[i].quantity > 1.0) lines[i] = lines[i].copy(quantity = (lines[i].quantity - 1.0).coerceAtLeast(0.0))
+                                                if (i >= 0 && lines[i].quantity > 1) lines[i] = lines[i].copy(quantity = (lines[i].quantity - 1).coerceAtLeast(0))
                                             }) { Text("−") }
                                             OutlinedTextField(
                                                 value = quantityInput(line.quantity),
                                                 onValueChange = { value ->
-                                                    if (value.matches(Regex("^\\d{0,9}([.,]\\d{0,3})?$"))) {
+                                                    if (value.matches(Regex("^\\d{0,9}$"))) {
                                                         val i = lines.indexOfFirst { it.id == line.id }
-                                                        val parsed = value.replace(',', '.').toDoubleOrNull()
+                                                        val parsed = value.toIntOrNull()
                                                         if (i >= 0 && parsed != null) {
-                                                            lines[i] = lines[i].copy(quantity = parsed.coerceAtLeast(0.0))
+                                                            lines[i] = lines[i].copy(quantity = parsed.coerceAtLeast(0))
                                                         }
                                                     }
                                                 },
