@@ -98,7 +98,7 @@ object QuotationStorage {
                         unit = item.optString("unit", "шт."),
                         description = item.optString("description"),
                         imagePath = product?.imagePath ?: item.optString("imagePath").takeIf { it.isNotBlank() },
-                        quantity = item.optDouble("quantity", 1.0).coerceAtLeast(0.0),
+                        quantity = item.optInt("quantity", 1).coerceAtLeast(0),
                         priceUsd = item.optString("price", item.optString("priceUsd"))
                     )
                 )
