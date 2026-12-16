@@ -107,7 +107,11 @@ object QuotationPdf {
     }
 
     private fun readImage(path: String): BufferedImage? =
-        runCatching { ImageIO.read(File(path)) }.getOrNull()
+        runCatching {
+            // Register ImageIO service providers, including the WebP reader plugin.
+            ImageIO.scanForPlugins()
+            ImageIO.read(File(path))
+        }.getOrNull()
 
     private class Renderer(
         private val document: PDDocument,
