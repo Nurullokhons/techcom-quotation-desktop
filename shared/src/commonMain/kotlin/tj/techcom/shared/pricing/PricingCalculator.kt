@@ -61,16 +61,18 @@ object PricingCalculator {
         return withoutTrailingFractionZeroes(usd.toStringExpanded()).ifBlank { "0" }
     }
 
-    fun lineTotalUsd(priceUsd: String, quantity: Int): String {
+    fun lineTotalUsd(priceUsd: String, quantity: Double): String {
         val price = decimal(priceUsd) ?: zero
-        return price.multiply(BigDecimal.fromInt(quantity.coerceAtLeast(0))).toStringExpanded()
+        val safeQuantity = quantity.coerceAtLeast(0.0)
+        val quantityDecimal = BigDecimal.parseString(safeQuantity.toString())
+        return price.multiply(quantityDecimal).toStringExpanded()
     }
 
     fun quotationTotalUsd(lines: List<QuotationLine>): String =
         lines.fold(zero) { total, line ->
             total.add(
                 (decimal(line.priceUsd) ?: zero)
-                    .multiply(BigDecimal.fromInt(line.quantity.coerceAtLeast(0)))
+                    .multiply(BigDecimal.parseString(line.quantity.coerceAtLeast(0.0).toString()))
             )
         }.toStringExpanded()
 
