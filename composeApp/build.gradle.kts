@@ -15,6 +15,8 @@ kotlin {
                 implementation(compose.materialIconsExtended)
                 implementation("org.json:json:20240303")
                 implementation("org.apache.pdfbox:pdfbox:3.0.4")
+                // Catalog product photos are WebP; Java ImageIO needs this reader plugin.
+                implementation("org.sejda.imageio:webp-imageio:0.1.6")
             }
         }
     }
