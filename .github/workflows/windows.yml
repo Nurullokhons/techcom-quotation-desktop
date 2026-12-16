@@ -2,7 +2,7 @@ name: Windows Desktop
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, "feature/**", "fix/**" ]
   pull_request:
     branches: [ main ]
   workflow_dispatch:
@@ -10,8 +10,12 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  build:
+  test-and-package:
     runs-on: windows-latest
     steps:
       - name: Checkout
@@ -26,10 +30,37 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.12'
+          gradle-version: '9.1.0'
+
+      - name: Download verified catalog image archive
+        shell: pwsh
+        run: |
+          $archive = "composeApp/src/desktopMain/resources/catalog/images.zip"
+          Invoke-WebRequest -Uri "https://raw.githubusercontent.com/Nurullokhons/techcom-quotation/main/app/src/main/assets/catalog_images.zip" -OutFile $archive
+          $actualSize = (Get-Item $archive).Length
+          if ($actualSize -ne 6284605) {
+            throw "Catalog archive size mismatch. Expected 6284605 bytes, got $actualSize"
+          }
+
+      - name: Run shared domain tests
+        run: gradle :shared:jvmTest
 
       - name: Build Windows packages
         run: gradle :composeApp:packageDistributionForCurrentOS
+
+      - name: Print jpackage diagnostics
+        if: failure()
+        shell: pwsh
+        run: |
+          $logDir = "composeApp/build/compose/logs/createDistributableImpl"
+          if (Test-Path $logDir) {
+            Get-ChildItem $logDir -File | ForEach-Object {
+              Write-Host "===== $($_.Name) ====="
+              Get-Content $_.FullName
+            }
+          } else {
+            Write-Host "jpackage log directory not found: $logDir"
+          }
 
       - name: Upload Windows installer
         uses: actions/upload-artifact@v4
