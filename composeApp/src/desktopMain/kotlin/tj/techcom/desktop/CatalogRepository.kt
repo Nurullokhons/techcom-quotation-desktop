@@ -14,21 +14,30 @@ object CatalogRepository {
     fun load(): CatalogLoadResult = try {
         val root = File(System.getProperty("user.home"), ".kp-techcom")
         val imageDirectory = File(root, "catalog-images")
-        val marker = File(imageDirectory, ".catalog-images-v1")
+        val marker = File(imageDirectory, ".catalog-images-v2")
 
         if (!marker.exists()) {
+            imageDirectory.deleteRecursively()
             imageDirectory.mkdirs()
             val archive = File(root, "catalog-images.zip")
             archive.parentFile?.mkdirs()
-            archive.outputStream().buffered().use { output ->
-                var index = 0
-                while (true) {
-                    val name = "/catalog/images.zip.part" + index.toString().padStart(2, '0')
-                    val input = CatalogRepository::class.java.getResourceAsStream(name) ?: break
-                    input.use { it.copyTo(output) }
-                    index++
+
+            val bundledArchive = CatalogRepository::class.java.getResourceAsStream("/catalog/images.zip")
+            if (bundledArchive != null) {
+                bundledArchive.use { input ->
+                    archive.outputStream().buffered().use { output -> input.copyTo(output) }
                 }
-                require(index > 0) { "Не найдены части архива изображений" }
+            } else {
+                archive.outputStream().buffered().use { output ->
+                    var index = 0
+                    while (true) {
+                        val name = "/catalog/images.zip.part" + index.toString().padStart(2, '0')
+                        val input = CatalogRepository::class.java.getResourceAsStream(name) ?: break
+                        input.use { it.copyTo(output) }
+                        index++
+                    }
+                    require(index > 0) { "Не найден архив изображений каталога" }
+                }
             }
 
             ZipInputStream(archive.inputStream().buffered()).use { zip ->
