@@ -2,7 +2,7 @@ name: Windows Desktop
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, "feature/**" ]
   pull_request:
     branches: [ main ]
   workflow_dispatch:
@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 jobs:
-  build:
+  test-and-package:
     runs-on: windows-latest
     steps:
       - name: Checkout
@@ -26,7 +26,10 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.12'
+          gradle-version: '9.1.0'
+
+      - name: Run shared domain tests
+        run: gradle :shared:allTests
 
       - name: Build Windows packages
         run: gradle :composeApp:packageDistributionForCurrentOS
