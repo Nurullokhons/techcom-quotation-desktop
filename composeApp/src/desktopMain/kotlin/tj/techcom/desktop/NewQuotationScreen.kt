@@ -41,11 +41,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
 import tj.techcom.shared.model.CatalogProduct
 import tj.techcom.shared.model.QuotationDraft
 import tj.techcom.shared.model.QuotationLine
 import tj.techcom.shared.pricing.PricingCalculator
 import java.util.UUID
+import java.io.File
 
 private val QuoteRed = Color(0xFFC8102E)
 private val QuoteMuted = Color(0xFF777277)
@@ -75,6 +77,8 @@ fun NewQuotationScreen(
     var manualUnit by remember { mutableStateOf("шт.") }
     var manualPrice by remember { mutableStateOf("") }
     var statusMessage by remember { mutableStateOf<String?>(null) }
+    var pdfBusy by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     val lines = remember { mutableStateListOf<QuotationLine>() }
 
     LaunchedEffect(Unit) {
@@ -160,6 +164,32 @@ fun NewQuotationScreen(
     val total = PricingCalculator.quotationTotalDisplay(lines.toList(), currency, exchangeRate)
     val currencyLabel = if (currency == "TJS") "TJS" else "USD"
     val rateValid = currency == "USD" || PricingCalculator.isValidPositiveRate(exchangeRate)
+
+    suspend fun buildPdf(): File {
+        require(lines.isNotEmpty()) { "Добавьте хотя бы одну позицию." }
+        require(rateValid) { "Укажите корректный курс валюты." }
+        val savedJson = withContext(Dispatchers.IO) { QuotationStorage.saveQuotation(currentDraft) }
+        val savedDraft = QuotationStorage.draftFromJson(savedJson, products)
+        quoteId = savedDraft.quoteId
+        return withContext(Dispatchers.IO) { QuotationPdf.create(savedDraft, products) }
+    }
+
+    fun performPdfAction(action: (File) -> Unit, successMessage: String) {
+        if (pdfBusy) return
+        pdfBusy = true
+        statusMessage = "Подготавливаем PDF…"
+        scope.launch {
+            try {
+                val file = buildPdf()
+                action(file)
+                statusMessage = successMessage + " " + file.name
+            } catch (error: Exception) {
+                statusMessage = error.message?.let { "Ошибка: $it" } ?: "Не удалось подготовить документ."
+            } finally {
+                pdfBusy = false
+            }
+        }
+    }
 
     Column(
         modifier = Modifier.fillMaxSize().padding(horizontal = 26.dp, vertical = 20.dp),
@@ -349,21 +379,39 @@ fun NewQuotationScreen(
                         }
                     }
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                    statusMessage?.let { Text(it, color = QuoteMuted, modifier = Modifier.weight(1f)) }
-                    Button(
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    statusMessage?.let { Text(it, color = QuoteMuted, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall) }
+                    if (pdfBusy) {
+                        CircularProgressIndicator(Modifier.size(20.dp), color = QuoteRed, strokeWidth = 2.dp)
+                    }
+                    TextButton(
                         onClick = {
                             if (lines.isEmpty()) statusMessage = "Добавьте хотя бы одну позицию."
                             else if (!rateValid) statusMessage = "Укажите корректный курс валюты."
-                            else {
-                                val saved = QuotationStorage.saveQuotation(currentDraft)
-                                val savedDraft = QuotationStorage.draftFromJson(saved, products)
-                                quoteId = savedDraft.quoteId
-                                statusMessage = "КП сохранено в истории."
+                            else scope.launch {
+                                try {
+                                    val saved = withContext(Dispatchers.IO) { QuotationStorage.saveQuotation(currentDraft) }
+                                    quoteId = QuotationStorage.draftFromJson(saved, products).quoteId
+                                    statusMessage = "КП сохранено в истории."
+                                } catch (error: Exception) {
+                                    statusMessage = "Не удалось сохранить КП: ${error.message}"
+                                }
                             }
                         },
-                        enabled = !loading
-                    ) { Text("Сохранить КП") }
+                        enabled = !loading && !pdfBusy
+                    ) { Text("Сохранить") }
+                    Button(
+                        onClick = { performPdfAction(QuotationPdf::preview, "PDF создан:") },
+                        enabled = !loading && !pdfBusy
+                    ) { Text("PDF") }
+                    Button(
+                        onClick = { performPdfAction(QuotationPdf::print, "Отправлено на печать:") },
+                        enabled = !loading && !pdfBusy
+                    ) { Text("Печать") }
+                    TextButton(
+                        onClick = { performPdfAction(QuotationPdf::reveal, "Папка открыта:") },
+                        enabled = !loading && !pdfBusy
+                    ) { Text("Папка PDF") }
                 }
             }
         }
