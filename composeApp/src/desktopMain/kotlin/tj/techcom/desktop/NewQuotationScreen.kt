@@ -340,11 +340,32 @@ fun NewQuotationScreen(
                             verticalArrangement = Arrangement.spacedBy(7.dp)
                         ) {
                             items(lines.toList(), key = { it.id }) { line ->
+                                val lineIndex = lines.indexOfFirst { it.id == line.id }
                                 Row(
                                     Modifier.fillMaxWidth().background(Color(0xFFFAF8FA), RoundedCornerShape(10.dp)).padding(9.dp),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(0.dp)) {
+                                        TextButton(
+                                            onClick = {
+                                                if (lineIndex > 0) {
+                                                    val item = lines.removeAt(lineIndex)
+                                                    lines.add(lineIndex - 1, item)
+                                                }
+                                            },
+                                            enabled = lineIndex > 0
+                                        ) { Text("↑", fontWeight = FontWeight.Bold) }
+                                        TextButton(
+                                            onClick = {
+                                                if (lineIndex >= 0 && lineIndex < lines.lastIndex) {
+                                                    val item = lines.removeAt(lineIndex)
+                                                    lines.add(lineIndex + 1, item)
+                                                }
+                                            },
+                                            enabled = lineIndex >= 0 && lineIndex < lines.lastIndex
+                                        ) { Text("↓", fontWeight = FontWeight.Bold) }
+                                    }
                                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                         Text(line.model, fontWeight = FontWeight.SemiBold)
                                         if (line.description.isNotBlank()) {
