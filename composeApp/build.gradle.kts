@@ -1,0 +1,31 @@
+plugins {
+    kotlin("multiplatform")
+    id("org.jetbrains.compose")
+    id("org.jetbrains.kotlin.plugin.compose")
+}
+
+kotlin {
+    jvm("desktop")
+    sourceSets {
+        val desktopMain by getting {
+            dependencies {
+                implementation(compose.desktop.currentOs)
+                implementation(compose.material3)
+                implementation(compose.materialIconsExtended)
+            }
+        }
+    }
+}
+
+compose.desktop {
+    application {
+        mainClass = "tj.techcom.desktop.MainKt"
+        nativeDistributions {
+            targetFormats(org.jetbrains.compose.desktop.application.dsl.TargetFormat.Msi, org.jetbrains.compose.desktop.application.dsl.TargetFormat.Exe)
+            packageName = "KP-Techcom-Desktop"
+            packageVersion = "1.0.0"
+            description = "Коммерческие предложения Techcom"
+            vendor = "Techcom"
+        }
+    }
+}
