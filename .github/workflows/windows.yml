@@ -32,6 +32,16 @@ jobs:
         with:
           gradle-version: '9.1.0'
 
+      - name: Download verified catalog image archive
+        shell: pwsh
+        run: |
+          $archive = "composeApp/src/desktopMain/resources/catalog/images.zip"
+          Invoke-WebRequest -Uri "https://raw.githubusercontent.com/Nurullokhons/techcom-quotation/main/app/src/main/assets/catalog_images.zip" -OutFile $archive
+          $actualSize = (Get-Item $archive).Length
+          if ($actualSize -ne 6284605) {
+            throw "Catalog archive size mismatch. Expected 6284605 bytes, got $actualSize"
+          }
+
       - name: Run shared domain tests
         run: gradle :shared:jvmTest
 
