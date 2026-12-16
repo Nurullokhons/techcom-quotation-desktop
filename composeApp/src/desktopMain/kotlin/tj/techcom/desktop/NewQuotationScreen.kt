@@ -372,12 +372,12 @@ fun NewQuotationScreen(
                                                 },
                                                 modifier = Modifier.width(84.dp),
                                                 singleLine = true,
-                                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                                 label = { Text("Кол-во") }
                                             )
                                             TextButton(onClick = {
                                                 val i = lines.indexOfFirst { it.id == line.id }
-                                                if (i >= 0) lines[i] = lines[i].copy(quantity = lines[i].quantity + 1.0)
+                                                if (i >= 0) lines[i] = lines[i].copy(quantity = lines[i].quantity + 1)
                                             }) { Text("+") }
                                         }
                                     }
@@ -525,7 +525,7 @@ fun NewQuotationScreen(
                                 id = "manual-${UUID.randomUUID()}",
                                 model = manualModel.trim(),
                                 unit = manualUnit.trim().ifBlank { "шт." },
-                                quantity = 1.0,
+                                quantity = 1,
                                 priceUsd = if (manualPrice.isBlank()) "" else PricingCalculator.enteredPriceToUsd(manualPrice, currency, exchangeRate)
                             )
                         )
