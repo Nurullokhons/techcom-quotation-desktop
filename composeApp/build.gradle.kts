@@ -9,9 +9,12 @@ kotlin {
     sourceSets {
         val desktopMain by getting {
             dependencies {
+                implementation(project(":shared"))
                 implementation(compose.desktop.currentOs)
                 implementation(compose.material3)
                 implementation(compose.materialIconsExtended)
+                implementation("org.json:json:20240303")
+                implementation("org.apache.pdfbox:pdfbox:3.0.4")
             }
         }
     }
@@ -21,10 +24,13 @@ compose.desktop {
     application {
         mainClass = "tj.techcom.desktop.MainKt"
         nativeDistributions {
-            targetFormats(org.jetbrains.compose.desktop.application.dsl.TargetFormat.Msi, org.jetbrains.compose.desktop.application.dsl.TargetFormat.Exe)
+            targetFormats(
+                org.jetbrains.compose.desktop.application.dsl.TargetFormat.Msi,
+                org.jetbrains.compose.desktop.application.dsl.TargetFormat.Exe
+            )
             packageName = "KP-Techcom-Desktop"
             packageVersion = "1.0.0"
-            description = "Коммерческие предложения Techcom"
+            description = "Techcom Quotation Desktop"
             vendor = "Techcom"
         }
     }
