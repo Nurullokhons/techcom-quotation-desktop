@@ -39,7 +39,14 @@ object CatalogRepository {
                         val rootPath = imageDirectory.canonicalPath + File.separator
                         require(output.path.startsWith(rootPath)) { "Недопустимый путь в архиве: ${entry.name}" }
                         output.parentFile?.mkdirs()
-                        output.outputStream().buffered().use { stream -> zip.copyTo(stream) }
+                        output.outputStream().buffered().use { stream ->
+                            val buffer = ByteArray(16 * 1024)
+                            while (true) {
+                                val count = zip.read(buffer)
+                                if (count < 0) break
+                                if (count > 0) stream.write(buffer, 0, count)
+                            }
+                        }
                     }
                     zip.closeEntry()
                     entry = zip.nextEntry
