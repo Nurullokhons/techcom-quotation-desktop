@@ -197,7 +197,7 @@ object QuotationPdf {
 
             val unitPrice = amount(line.priceUsd)
             val lineTotal = (line.priceUsd.toBigDecimalOrNull() ?: BigDecimal.ZERO)
-                .multiply(BigDecimal.valueOf(line.quantity.coerceAtLeast(0.0)))
+                .multiply(BigDecimal.valueOf(line.quantity.coerceAtLeast(0).toLong()))
             totalUsd = totalUsd.add(lineTotal)
             drawCentered("$unitPrice ${currencyShort()}", MARGIN + columns[6], MARGIN + columns[7], bottom + rowHeight / 2f, regular, 7f)
             drawCentered(amount(lineTotal.toPlainString()) + " " + currencyShort(),
@@ -303,8 +303,7 @@ object QuotationPdf {
 
         private fun currencyShort(): String = if (draft.currency == "TJS") "смн" else "USD"
 
-        private fun formatQuantity(value: Double): String =
-            BigDecimal.valueOf(value).stripTrailingZeros().toPlainString()
+        private fun formatQuantity(value: Int): String = value.toString()
 
         private fun safeText(value: String): String =
             value.replace("\\u0000", "").replace("\\r", " ").replace("\\n", " ")
