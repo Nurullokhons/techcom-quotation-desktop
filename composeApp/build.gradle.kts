@@ -14,6 +14,7 @@ kotlin {
                 implementation(compose.material3)
                 implementation(compose.materialIconsExtended)
                 implementation("org.json:json:20240303")
+                implementation("org.apache.pdfbox:pdfbox:3.0.4")
             }
         }
     }
