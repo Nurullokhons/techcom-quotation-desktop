@@ -172,8 +172,9 @@ object QuotationPdf {
 
         fun drawLine(number: Int, line: QuotationLine, image: BufferedImage?) {
             val modelLines = wrap(line.model, bold, columns[3] - columns[2] - 8f, 8f)
-            val descriptionLines = wrap(line.description, regular, columns[4] - columns[3] - 8f, 7f)
-            val rowHeight = maxOf(58f, 14f + maxOf(modelLines.size, descriptionLines.size) * 9f)
+            val descriptionLines = wrap(line.description, regular, columns[4] - columns[3] - 8f, 7f).take(6)
+            // Fixed row height: six description lines at 9pt leading plus padding.
+            val rowHeight = 68f
             if (y - rowHeight < 100f) {
                 startPage(first = false)
             }
