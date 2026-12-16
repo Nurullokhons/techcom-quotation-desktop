@@ -54,7 +54,7 @@ object QuotationPdf {
                 renderer.drawLine(index + 1, line, productImage)
             }
             renderer.drawFooter()
-            renderer.finishPage()
+            renderer.finish()
             document.save(file)
         }
         return file
@@ -190,7 +190,7 @@ object QuotationPdf {
             val lineTotal = (line.priceUsd.toBigDecimalOrNull() ?: BigDecimal.ZERO)
                 .multiply(BigDecimal(line.quantity.coerceAtLeast(0)))
             totalUsd = totalUsd.add(lineTotal)
-            drawCentered("$unitPrice $currencyShort()", MARGIN + columns[6], MARGIN + columns[7], bottom + rowHeight / 2f, regular, 7f)
+            drawCentered("$unitPrice ${currencyShort()}", MARGIN + columns[6], MARGIN + columns[7], bottom + rowHeight / 2f, regular, 7f)
             drawCentered(amount(lineTotal.toPlainString()) + " " + currencyShort(),
                 MARGIN + columns[7], MARGIN + columns[8], bottom + rowHeight / 2f, bold, 7f)
             y = bottom
@@ -281,6 +281,8 @@ object QuotationPdf {
         private fun drawImage(image: org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject, x: Float, y: Float, width: Float, height: Float) {
             stream?.drawImage(image, x, y, width, height)
         }
+
+        fun finish() = finishPage()
 
         private fun finishPage() {
             stream?.close()
