@@ -2,7 +2,7 @@ name: Cleanup old GitHub Actions runs
 
 on:
   schedule:
-    - cron: "17 3 * * 0"
+    - cron: "20 10 * * 0"
   workflow_dispatch:
 
 permissions:
